@@ -1,0 +1,292 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { apiJson } from "./api";
+import { formatFcfa } from "@/lib/format";
+import { IconCheck, IconEdit, IconEye, IconPlus, IconTrash, IconX } from "@/components/icons";
+
+type VariantRow = { id?: string; name: string; stock: number; isActive: boolean };
+type ImageRow = { url: string; alt?: string };
+
+type ProductData = {
+  id: string;
+  name: string;
+  description: string;
+  priceFcfa: number;
+  isActive: boolean;
+  images: ImageRow[];
+  features: string[];
+  variants: { id: string; name: string; stock: number; isActive: boolean }[];
+};
+
+export default function ProductForm() {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState(10000);
+  const [description, setDescription] = useState("");
+  const [isActive, setIsActive] = useState(true);
+  const [features, setFeatures] = useState<string[]>([]);
+  const [images, setImages] = useState<ImageRow[]>([]);
+  const [variants, setVariants] = useState<VariantRow[]>([]);
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
+
+  useEffect(() => {
+    apiJson<{ product: ProductData }>("/api/admin/product")
+      .then(({ product }) => {
+        setName(product.name);
+        setPrice(product.priceFcfa);
+        setDescription(product.description);
+        setIsActive(product.isActive);
+        setFeatures(Array.isArray(product.features) ? product.features : []);
+        setImages(Array.isArray(product.images) ? product.images : []);
+        setVariants(product.variants.map((v) => ({ ...v })));
+      })
+      .catch((e) => setMessage({ type: "error", text: e.message }))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      await apiJson("/api/admin/product", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+          priceFcfa: Math.round(price),
+          isActive,
+          features: features.map((f) => f.trim()).filter(Boolean),
+          images: images.map((i) => ({ url: i.url.trim(), alt: (i.alt ?? "").trim() || undefined })).filter((i) => i.url),
+          variants: variants.map((v) => ({
+            ...(v.id ? { id: v.id } : {}),
+            name: v.name.trim(),
+            stock: Math.max(0, Math.round(v.stock)),
+            isActive: v.isActive,
+          })),
+        }),
+      });
+      setMessage({ type: "ok", text: "Produit mis à jour — la boutique affiche déjà les nouvelles informations." });
+    } catch (e) {
+      setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la sauvegarde." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <div className="h-8 w-1/2 animate-pulse rounded-lg bg-ink/8" />
+        <div className="mt-6 h-96 animate-pulse rounded-2xl bg-ink/6" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight md:text-3xl">Gestion du produit</h1>
+          <p className="mt-1 text-sm text-muted">Toute modification est immédiatement visible sur la boutique.</p>
+        </div>
+        <a href="/" target="_blank" rel="noopener noreferrer" className="btn btn-outline px-4 py-2 text-xs">
+          <IconEye className="h-3.5 w-3.5" /> Voir la boutique
+        </a>
+      </div>
+
+      {message && (
+        <p
+          role="status"
+          className={`mt-4 flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold ${
+            message.type === "ok" ? "bg-leafsoft text-leaf" : "bg-brick/8 text-brick"
+          }`}
+        >
+          {message.type === "ok" ? <IconCheck className="h-4 w-4" /> : <IconX className="h-4 w-4" />}
+          {message.text}
+        </p>
+      )}
+
+      {/* Fiche produit */}
+      <section className="mt-6 space-y-5 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label className="label" htmlFor="name">Nom du produit</label>
+            <input id="name" className="field" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="price">Prix unitaire (FCFA)</label>
+            <input
+              id="price"
+              type="number"
+              min={100}
+              step={100}
+              className="field"
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+            />
+            <p className="mt-1.5 text-xs text-muted">Affiché en boutique : {formatFcfa(price)}</p>
+          </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="desc">Description commerciale</label>
+          <textarea id="desc" rows={6} className="field" value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+
+        <div>
+          <label className="label">Disponibilité du produit</label>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsActive((v) => !v)}
+              className={`relative h-7 w-12 rounded-full transition-colors ${isActive ? "bg-leaf" : "bg-ink/20"}`}
+              role="switch"
+              aria-checked={isActive}
+            >
+              <span
+                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                  isActive ? "left-6" : "left-1"
+                }`}
+              />
+            </button>
+            <span className="text-sm font-semibold">{isActive ? "Produit en vente" : "Produit masqué (boutique fermée)"}</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Caractéristiques */}
+      <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-xl font-semibold">Caractéristiques affichées</h2>
+        <p className="mt-1 text-sm text-muted">Une ligne = une puce affichée sur la page produit.</p>
+        <div className="mt-4 space-y-2.5">
+          {features.map((f, i) => (
+            <div key={i} className="flex gap-2">
+              <input
+                className="field"
+                value={f}
+                onChange={(e) => setFeatures((list) => list.map((x, j) => (j === i ? e.target.value : x)))}
+              />
+              <button
+                onClick={() => setFeatures((list) => list.filter((_, j) => j !== i))}
+                className="btn btn-outline h-auto w-10 shrink-0 p-0 text-brick"
+                aria-label="Supprimer la caractéristique"
+              >
+                <IconTrash className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <button onClick={() => setFeatures((l) => [...l, ""])} className="btn btn-outline px-4 py-2 text-xs">
+            <IconPlus className="h-3.5 w-3.5" /> Ajouter une caractéristique
+          </button>
+        </div>
+      </section>
+
+      {/* Photos */}
+      <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-xl font-semibold">Photos du produit</h2>
+        <p className="mt-1 text-sm text-muted">
+          Collez l’adresse (URL) de chaque photo. Astuce : hébergez vos photos gratuitement (ex. Cloudinary, Imgur) et
+          copiez le lien direct. La première photo sert d’image principale.
+        </p>
+        <div className="mt-4 space-y-3">
+          {images.map((img, i) => (
+            <div key={i} className="flex gap-2 rounded-xl border border-ink/10 bg-[#F6F3EC] p-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img.url}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-lg border border-ink/10 bg-white object-cover"
+                onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.25")}
+              />
+              <div className="grid flex-1 gap-2 sm:grid-cols-2">
+                <input
+                  className="field"
+                  placeholder="https://… (URL de la photo)"
+                  value={img.url}
+                  onChange={(e) => setImages((list) => list.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
+                />
+                <input
+                  className="field"
+                  placeholder="Texte alternatif (facultatif)"
+                  value={img.alt ?? ""}
+                  onChange={(e) => setImages((list) => list.map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)))}
+                />
+              </div>
+              <button
+                onClick={() => setImages((list) => list.filter((_, j) => j !== i))}
+                className="btn btn-outline h-auto w-10 shrink-0 p-0 text-brick"
+                aria-label="Supprimer la photo"
+              >
+                <IconTrash className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <button
+            onClick={() => setImages((l) => [...l, { url: "", alt: "" }])}
+            className="btn btn-outline px-4 py-2 text-xs"
+          >
+            <IconPlus className="h-3.5 w-3.5" /> Ajouter une photo
+          </button>
+        </div>
+      </section>
+
+      {/* Couleurs & stock */}
+      <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
+        <h2 className="font-display text-xl font-semibold">Couleurs et stock</h2>
+        <p className="mt-1 text-sm text-muted">
+          Désactivez une couleur pour la masquer ; mettez le stock à 0 pour « épuisée ». Le stock diminue
+          automatiquement à chaque commande.
+        </p>
+        <div className="mt-4 space-y-2.5">
+          {variants.map((v, i) => (
+            <div key={v.id ?? `new-${i}`} className="flex flex-wrap items-center gap-2.5 rounded-xl border border-ink/10 bg-[#F6F3EC] p-2.5">
+              <input
+                className="field flex-1 min-w-[10rem]"
+                placeholder="Nom de la couleur"
+                value={v.name}
+                onChange={(e) => setVariants((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+              />
+              <input
+                type="number"
+                min={0}
+                className="field w-28"
+                value={v.stock}
+                onChange={(e) => setVariants((list) => list.map((x, j) => (j === i ? { ...x, stock: Number(e.target.value) } : x)))}
+                aria-label="Stock"
+              />
+              <button
+                type="button"
+                onClick={() => setVariants((list) => list.map((x, j) => (j === i ? { ...x, isActive: !x.isActive } : x)))}
+                className={`btn px-3.5 py-2 text-xs font-bold ${v.isActive ? "bg-leaf text-white" : "bg-ink/10 text-muted"}`}
+                aria-pressed={v.isActive}
+              >
+                {v.isActive ? "Active" : "Désactivée"}
+              </button>
+              <button
+                onClick={() => setVariants((list) => list.filter((_, j) => j !== i))}
+                className="btn btn-outline h-auto w-10 p-0 text-brick"
+                aria-label="Supprimer la couleur"
+              >
+                <IconTrash className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+          <button onClick={() => setVariants((l) => [...l, { name: "", stock: 10, isActive: true }])} className="btn btn-outline px-4 py-2 text-xs">
+            <IconPlus className="h-3.5 w-3.5" /> Ajouter une couleur
+          </button>
+        </div>
+      </section>
+
+      <div className="sticky bottom-4 mt-6">
+        <button onClick={save} disabled={saving} className="btn btn-primary w-full px-8 py-4 text-base shadow-xl">
+          <IconEdit className="h-4 w-4" />
+          {saving ? "Enregistrement…" : "ENREGISTRER LE PRODUIT"}
+        </button>
+      </div>
+    </div>
+  );
+}

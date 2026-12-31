@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img">
+  <defs>
+    <radialGradient id="bgG" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#FCFAF4"/>
+      <stop offset="70%" stop-color="#F7F3EC"/>
+      <stop offset="100%" stop-color="#EFE7D8"/>
+    </radialGradient>
+    <linearGradient id="bodyG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#E9DFC8"/>
+      <stop offset="55%" stop-color="#D2C3A0"/>
+      <stop offset="100%" stop-color="#E9DFC8"/>
+    </linearGradient>
+    <linearGradient id="capG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#23211B"/>
+      <stop offset="50%" stop-color="#38352D"/>
+      <stop offset="100%" stop-color="#23211B"/>
+    </linearGradient>
+    <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#B0852F"/>
+      <stop offset="50%" stop-color="#D6B25E"/>
+      <stop offset="100%" stop-color="#B0852F"/>
+    </linearGradient>
+    <linearGradient id="shineG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.02"/>
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="62%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blurG" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <clipPath id="bodyClipG">
+      <rect x="410" y="330" width="180" height="470" rx="88"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1000" height="1000" fill="url(#bgG)"/>
+  <circle cx="500" cy="470" r="290" fill="#E4D9C4" opacity="0.55"/>
+  <circle cx="500" cy="470" r="335" fill="none" stroke="#D6B25E" stroke-opacity="0.5" stroke-width="2"/>
+
+  <ellipse cx="500" cy="820" rx="185" ry="34" fill="#B9AE9A" opacity="0.38" filter="url(#blurG)"/>
+
+  <!-- Bouteille -->
+  <g>
+    <!-- corps -->
+    <rect x="410" y="330" width="180" height="470" rx="88" fill="url(#bodyG)"/>
+    <!-- reflet vertical -->
+    <rect x="410" y="330" width="180" height="470" rx="88" fill="url(#shineG)"/>
+    <!-- col + bouchon -->
+    <rect x="452" y="258" width="96" height="86" rx="30" fill="url(#bodyG)"/>
+    <rect x="443" y="196" width="114" height="76" rx="26" fill="url(#capG)"/>
+    <rect x="443" y="272" width="114" height="12" rx="6" fill="url(#goldG)"/>
+    <!-- anneau du bouchon -->
+    <path d="M 443 258 a 57 26 0 0 1 114 0 z" fill="#38352D" opacity="0.85"/>
+    <!-- monogramme discret sur le corps -->
+    <g opacity="0.62">
+      <rect x="470" y="560" width="60" height="3" rx="1.5" fill="#FFFFFF" opacity="0.35"/>
+      <text x="500" y="640" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="34" letter-spacing="6" fill="#8C7A57" opacity="0.9">ISO</text>
+      <rect x="470" y="672" width="60" height="3" rx="1.5" fill="#FFFFFF" opacity="0.35"/>
+    </g>
+    <!-- fine ligne de lumière au bord gauche -->
+    <rect x="424" y="360" width="10" height="410" rx="5" fill="#FFFFFF" opacity="0.5"/>
+  </g>
+</svg>

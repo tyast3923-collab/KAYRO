@@ -1,0 +1,111 @@
+// Schéma de la base de données — Boutique mono-produit « Bouteille isotherme »
+// PostgreSQL + Prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Administrateurs ───────────────────────────
+
+model Administrator {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String // bcrypt — jamais en clair
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// ─────────────────────────── Produit ───────────────────────────
+
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique @default("bouteille-isotherme")
+  name        String
+  description String   @db.Text()
+  priceFcfa   Int // prix unitaire en FCFA (entier)
+  isActive    Boolean  @default(true)
+  images      Json     @default("[]") // [{ url: string, alt?: string }]
+  features    Json     @default("[]") // liste de caractéristiques (textes)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  variants   ProductVariant[]
+  orderItems OrderItem[]
+}
+
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String // ex. « Noir », « Blanc », « Beige »
+  stock     Int     @default(0)
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  @@index([productId])
+}
+
+// ─────────────────────────── Commandes ───────────────────────────
+
+model Order {
+  id          String @id @default(cuid())
+  orderNumber String @unique // ex. BOU-261230-4K7XQ
+  status      String @default("nouvelle")
+  // nouvelle | confirmee | preparation | livraison | livree | annulee
+
+  // Informations personnelles
+  firstName String
+  lastName  String
+  phoneMain String
+  phoneAlt  String?
+
+  // Informations de livraison
+  city                String
+  commune             String
+  quartier            String
+  secteur             String?
+  addressDetails      String   @db.Text()
+  landmark            String?
+  requestedDeliveryAt DateTime
+
+  // Récapitulatif financier (photo au moment de la commande)
+  unitPriceFcfa   Int
+  deliveryFeeFcfa Int
+  totalFcfa       Int
+  quantity        Int
+
+  adminNote String? @db.Text()
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items OrderItem[]
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product @relation(fields: [productId], references: [id])
+  variantId     String? // couleur choisie (identifiant, pour restituer le stock)
+  variantName   String // libellé de la couleur au moment de la commande
+  quantity      Int
+  unitPriceFcfa Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// ─────────────────────────── Paramètres boutique ───────────────────────────
+
+model Setting {
+  key   String @id
+  value Json
+}

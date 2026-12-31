@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Design system — Boutique Isotherme
+   Palette : ivoire, encre, beige, or discret.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #f7f3ec;
+  --ink: #17150f;
+}
+
+@theme {
+  --color-ivory: #f7f3ec;
+  --color-cream: #efe7d8;
+  --color-sand: #e4d9c4;
+  --color-beige: #d8cbb4;
+  --color-ink: #17150f;
+  --color-inksoft: #3a3630;
+  --color-muted: #6f6a5e;
+  --color-gold: #b0852f;
+  --color-goldlight: #d6b25e;
+  --color-goldsoft: #f3e7c8;
+  --color-leaf: #1e7f4f;
+  --color-leafsoft: #e7f4ed;
+  --color-brick: #b3402a;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: #d6b25e;
+  color: #17150f;
+}
+
+/* ── Boutons ──────────────────────────────────────────────────────────── */
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease,
+      border-color 0.2s ease, color 0.2s ease;
+    cursor: pointer;
+    user-select: none;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  /* Bouton principal — COMMANDER */
+  .btn-primary {
+    background-image: linear-gradient(180deg, #dcb96b 0%, #b0852f 100%);
+    color: #17150f;
+    box-shadow: 0 14px 34px -12px rgb(176 133 47 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+  .btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 44px -14px rgb(176 133 47 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  .btn-dark {
+    background-color: var(--color-ink);
+    color: var(--color-ivory);
+    box-shadow: 0 12px 30px -14px rgb(23 21 15 / 0.7);
+  }
+  .btn-dark:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background-color: #2b2820;
+  }
+
+  .btn-outline {
+    border: 1.5px solid rgb(23 21 15 / 0.25);
+    color: var(--color-ink);
+    background-color: rgb(255 255 255 / 0.65);
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+  }
+
+  /* Champs de formulaire */
+  .field {
+    width: 100%;
+    border-radius: 0.85rem;
+    border: 1.5px solid rgb(23 21 15 / 0.14);
+    background: #fff;
+    padding: 0.72rem 1rem;
+    font-size: 0.975rem;
+    color: var(--color-ink);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .field::placeholder {
+    color: rgb(23 21 15 / 0.35);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-gold);
+    box-shadow: 0 0 0 4px rgb(176 133 47 / 0.18);
+  }
+  .field-error {
+    border-color: var(--color-brick);
+  }
+  .label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.85rem;
+    margin-bottom: 0.4rem;
+    color: var(--color-inksoft);
+  }
+}
+
+/* ── Animations discrètes ─────────────────────────────────────────────── */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.animate-rise {
+  animation: rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-pop {
+  animation: pop-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .animate-rise,
+  .animate-pop {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Barre de défilement discrète (WebKit) */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #d8cbb4;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
