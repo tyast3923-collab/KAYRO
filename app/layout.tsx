@@ -18,6 +18,9 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
+  other: {
+    "facebook-domain-verification": "8q6p3l9xcmmfqc8uu8faxchmavlcl1",
+  },
   title: {
     default: "KAYRO — Gourde isotherme",
     template: "%s · KAYRO",
