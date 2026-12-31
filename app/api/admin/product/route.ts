@@ -9,11 +9,72 @@ export async function GET(request: Request) {
   const admin = await getAdminFromRequest(request);
   if (!admin) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
 
-  const product = await prisma.product.findFirst({
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+
+  if (id) {
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: { variants: { orderBy: { sortOrder: "asc" } } },
+    });
+    if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
+    return NextResponse.json({ product });
+  }
+
+  const products = await prisma.product.findMany({
+    include: { variants: { orderBy: { sortOrder: "asc" } } },
+    orderBy: { createdAt: "asc" },
+  });
+  return NextResponse.json({ products });
+}
+
+export async function POST(request: Request) {
+  const admin = await getAdminFromRequest(request);
+  if (!admin) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+  }
+
+  const parsed = productUpdateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 422 });
+  }
+
+  const data = parsed.data;
+  const baseSlug = data.name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80) || "produit";
+  const slug = `${baseSlug}-${crypto.randomUUID().slice(0, 8)}`;
+  const product = await prisma.product.create({
+    data: {
+      slug,
+      name: data.name,
+      description: data.description,
+      priceFcfa: data.priceFcfa,
+      isActive: data.isActive,
+      images: data.images,
+      features: data.features,
+      variants: {
+        create: data.variants.map((variant, sortOrder) => ({
+          name: variant.name,
+          stock: variant.stock,
+          isActive: variant.isActive,
+          sortOrder: sortOrder + 1,
+        })),
+      },
+    },
     include: { variants: { orderBy: { sortOrder: "asc" } } },
   });
-  if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
-  return NextResponse.json({ product });
+
+  return NextResponse.json({ product }, { status: 201 });
 }
 
 // Mise à jour du produit, des photos et des couleurs — visible immédiatement en boutique.
@@ -35,7 +96,11 @@ export async function PUT(request: Request) {
   }
   const data = parsed.data;
 
-  const product = await prisma.product.findFirst();
+  const { searchParams } = new URL(request.url);
+  const productId = searchParams.get("id");
+  const product = productId
+    ? await prisma.product.findUnique({ where: { id: productId } })
+    : await prisma.product.findFirst();
   if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
 
   const incomingIds = new Set(data.variants.filter((v) => v.id).map((v) => v.id as string));

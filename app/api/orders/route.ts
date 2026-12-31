@@ -76,7 +76,7 @@ export async function POST(request: Request) {
   try {
     const settings = await getSettings();
     const product = await prisma.product.findFirst({
-      where: { isActive: true },
+      where: data.productId ? { id: data.productId, isActive: true } : { isActive: true },
       include: { variants: true },
     });
     if (!product) {

@@ -10,6 +10,7 @@ export type VariantDTO = {
 };
 
 export type ProductDTO = {
+  id?: string;
   name: string;
   description: string;
   priceFcfa: number;

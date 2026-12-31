@@ -6,10 +6,11 @@ import type { PublicConfigDTO } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 // Configuration publique de la boutique (produit + paramètres visibles côté client).
-export async function GET() {
+export async function GET(request: Request) {
+  const productId = new URL(request.url).searchParams.get("produit");
   const [product, settings] = await Promise.all([
     prisma.product.findFirst({
-      where: { isActive: true },
+      where: productId ? { id: productId, isActive: true } : { isActive: true },
       include: { variants: { where: { isActive: true }, orderBy: { sortOrder: "asc" } } },
     }),
     getSettings(),
@@ -18,6 +19,7 @@ export async function GET() {
   const config: PublicConfigDTO = {
     product: product
       ? {
+          id: product.id,
           name: product.name,
           description: product.description,
           priceFcfa: product.priceFcfa,

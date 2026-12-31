@@ -20,6 +20,8 @@ type ProductData = {
 };
 
 export default function ProductForm() {
+  const [products, setProducts] = useState<ProductData[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState(10000);
   const [description, setDescription] = useState("");
@@ -33,26 +35,54 @@ export default function ProductForm() {
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    apiJson<{ product: ProductData }>("/api/admin/product")
-      .then(({ product }) => {
-        setName(product.name);
-        setPrice(product.priceFcfa);
-        setDescription(product.description);
-        setIsActive(product.isActive);
-        setFeatures(Array.isArray(product.features) ? product.features : []);
-        setImages(Array.isArray(product.images) ? product.images : []);
-        setVariants(product.variants.map((v) => ({ ...v })));
+    apiJson<{ products: ProductData[] }>("/api/admin/product")
+      .then(({ products }) => {
+        setProducts(products);
+        const product = products[0];
+        if (product) {
+          setSelectedId(product.id);
+          setName(product.name);
+          setPrice(product.priceFcfa);
+          setDescription(product.description);
+          setIsActive(product.isActive);
+          setFeatures(Array.isArray(product.features) ? product.features : []);
+          setImages(Array.isArray(product.images) ? product.images : []);
+          setVariants(product.variants.map((v) => ({ ...v })));
+        }
       })
       .catch((e) => setMessage({ type: "error", text: e.message }))
       .finally(() => setLoading(false));
   }, []);
 
+  const loadProduct = (product: ProductData) => {
+    setSelectedId(product.id);
+    setName(product.name);
+    setPrice(product.priceFcfa);
+    setDescription(product.description);
+    setIsActive(product.isActive);
+    setFeatures(Array.isArray(product.features) ? product.features : []);
+    setImages(Array.isArray(product.images) ? product.images : []);
+    setVariants(product.variants.map((v) => ({ ...v })));
+  };
+
+  const startNewProduct = () => {
+    setSelectedId(null);
+    setName("");
+    setPrice(10000);
+    setDescription("");
+    setIsActive(true);
+    setFeatures([]);
+    setImages([]);
+    setVariants([]);
+    setMessage(null);
+  };
+
   const save = async () => {
     setSaving(true);
     setMessage(null);
     try {
-      await apiJson("/api/admin/product", {
-        method: "PUT",
+      const saved = await apiJson<{ product: ProductData }>(selectedId ? `/api/admin/product?id=${selectedId}` : "/api/admin/product", {
+        method: selectedId ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
@@ -69,7 +99,12 @@ export default function ProductForm() {
           })),
         }),
       });
-      setMessage({ type: "ok", text: "Produit mis à jour — la boutique affiche déjà les nouvelles informations." });
+      setSelectedId(saved.product.id);
+      setProducts((list) => {
+        const existing = list.some((product) => product.id === saved.product.id);
+        return existing ? list.map((product) => (product.id === saved.product.id ? saved.product : product)) : [...list, saved.product];
+      });
+      setMessage({ type: "ok", text: selectedId ? "Produit mis à jour." : "Nouveau produit ajouté." });
     } catch (e) {
       setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la sauvegarde." });
     } finally {
@@ -96,6 +131,22 @@ export default function ProductForm() {
         <a href="/" target="_blank" rel="noopener noreferrer" className="btn btn-outline px-4 py-2 text-xs">
           <IconEye className="h-3.5 w-3.5" /> Voir la boutique
         </a>
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-2 rounded-2xl border border-ink/10 bg-white p-3 shadow-sm">
+        {products.map((product) => (
+          <button
+            key={product.id}
+            type="button"
+            onClick={() => loadProduct(product)}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold ${selectedId === product.id ? "bg-ink text-white" : "bg-ink/5 text-ink"}`}
+          >
+            {product.name}
+          </button>
+        ))}
+        <button type="button" onClick={startNewProduct} className="btn btn-outline px-4 py-2 text-xs">
+          <IconPlus className="h-3.5 w-3.5" /> Nouveau produit
+        </button>
       </div>
 
       {message && (
@@ -284,7 +335,7 @@ export default function ProductForm() {
       <div className="sticky bottom-4 mt-6">
         <button onClick={save} disabled={saving} className="btn btn-primary w-full px-8 py-4 text-base shadow-xl">
           <IconEdit className="h-4 w-4" />
-          {saving ? "Enregistrement…" : "ENREGISTRER LE PRODUIT"}
+          {saving ? "Enregistrement…" : selectedId ? "ENREGISTRER LES MODIFICATIONS" : "AJOUTER LE PRODUIT"}
         </button>
       </div>
     </div>

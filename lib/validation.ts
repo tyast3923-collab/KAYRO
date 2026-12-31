@@ -35,6 +35,8 @@ export const phoneBf = z
 // ── Création de commande (page publique) ──────────────────────────────────
 
 export const orderCreateSchema = z.object({
+  productId: z.string().trim().min(1).optional(),
+
   // Informations personnelles
   firstName: z.string().trim().min(2, "Nom trop court").max(60, "Nom trop long"),
   lastName: z.string().trim().min(2, "Prénom trop court").max(60, "Prénom trop long"),

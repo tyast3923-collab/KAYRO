@@ -26,14 +26,17 @@ export const dynamic = "force-dynamic"; // les modifications de l'administration
 const FEATURE_ICONS = [IconSnowflake, IconFlame, IconBag, IconLeaf, IconTruck, IconSparkle];
 
 export default async function HomePage() {
-  const [product, settings] = await Promise.all([
-    prisma.product.findFirst({
+  const [products, settings] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true },
       include: { variants: { orderBy: { sortOrder: "asc" } } },
+      orderBy: { createdAt: "asc" },
     }),
     getSettings(),
   ]);
+  const product = products[0];
 
-  if (!product || !product.isActive) {
+  if (!product) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-6 px-6 text-center">
         <IconSparkle className="h-10 w-10 text-gold" />
@@ -170,6 +173,38 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+
+        {products.length > 1 && (
+          <section className="border-y border-ink/8 bg-cream/50 py-16">
+            <div className="mx-auto max-w-6xl px-5 md:px-8">
+              <Reveal className="mb-10 text-center">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Notre catalogue</p>
+                <h2 className="mt-2 font-display text-3xl font-semibold">Découvrez tous nos produits</h2>
+              </Reveal>
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {products.slice(1).map((item) => {
+                  const image = storefrontImages(item.images)[0];
+                  return (
+                    <article key={item.id} className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-sm">
+                      {image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={image.url} alt={image.alt ?? item.name} className="aspect-square w-full object-cover" />
+                      )}
+                      <div className="p-5">
+                        <h3 className="font-display text-xl font-semibold">{item.name}</h3>
+                        <p className="mt-2 line-clamp-2 text-sm text-inksoft">{item.description}</p>
+                        <div className="mt-4 flex items-center justify-between gap-3">
+                          <strong>{formatFcfa(item.priceFcfa)}</strong>
+                          <a href={`/commander?produit=${item.id}`} className="btn btn-primary px-4 py-2 text-sm">Commander</a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ── PRODUIT / GALERIE / CHOIX ─────────────────────────────── */}
         <section id="produit" className="scroll-mt-20 py-16 lg:py-24">

@@ -117,6 +117,7 @@ export default function CommanderForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          productId: product.id,
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           phoneMain: form.phoneMain,
