@@ -14,7 +14,8 @@ const sans = Manrope({
   weight: ["400", "500", "600", "700", "800"],
 });
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://kayro-liart.vercel.app";
+const socialImageUrl = new URL("/img/kayro-logo.png", appUrl).toString();
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
@@ -34,13 +35,13 @@ export const metadata: Metadata = {
     title: "KAYRO — Commandez, payez à la livraison",
     description:
       "Gourde isotherme élégante et pratique. Commandez en quelques minutes et payez à la livraison.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Gourde isotherme KAYRO" }],
+    images: [{ url: socialImageUrl, alt: "Gourde isotherme KAYRO" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "KAYRO — Paiement à la livraison",
     description: "Commandez, payez à la livraison. Livraison à Ouagadougou.",
-    images: ["/og.png"],
+    images: [socialImageUrl],
   },
   robots: { index: true, follow: true },
 };
