@@ -28,8 +28,15 @@ model Product {
   slug        String   @unique @default("bouteille-isotherme")
   name        String
   description String   @db.Text()
+  shortDescription String? @db.Text()
   priceFcfa   Int // prix unitaire en FCFA (entier)
+  oldPriceFcfa Int?
   isActive    Boolean  @default(true)
+  isNew       Boolean  @default(false)
+  isPopular   Boolean  @default(false)
+  isFeatured  Boolean  @default(false)
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   images      Json     @default("[]") // [{ url: string, alt?: string }]
   features    Json     @default("[]") // liste de caractéristiques (textes)
   createdAt   DateTime @default(now())
@@ -37,6 +44,19 @@ model Product {
 
   variants   ProductVariant[]
   orderItems OrderItem[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  imageUrl  String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products  Product[]
 }
 
 model ProductVariant {

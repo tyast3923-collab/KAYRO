@@ -1,8 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { v2 as cloudinary } from "cloudinary";
 import { getAdminFromRequest } from "@/lib/apiAuth";
 
 export const dynamic = "force-dynamic";
@@ -38,18 +37,30 @@ export async function POST(request: Request) {
   const filename = `${Date.now()}-${randomUUID()}.${extension}`;
   const cloudConfigured = Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
   if (cloudConfigured) {
-    cloudinary.config({
-      cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-      api_key: process.env.CLOUDINARY_API_KEY,
-      api_secret: process.env.CLOUDINARY_API_SECRET,
-      secure: true,
+    const timestamp = Math.floor(Date.now() / 1000);
+    const publicId = `kayro-${timestamp}-${randomUUID()}`;
+    const signaturePayload = `folder=kayro&public_id=${publicId}&timestamp=${timestamp}${process.env.CLOUDINARY_API_SECRET}`;
+    const signature = createHash("sha1").update(signaturePayload).digest("hex");
+    const cloudForm = new FormData();
+    cloudForm.append("file", file);
+    cloudForm.append("api_key", process.env.CLOUDINARY_API_KEY!);
+    cloudForm.append("timestamp", String(timestamp));
+    cloudForm.append("public_id", publicId);
+    cloudForm.append("folder", "kayro");
+    cloudForm.append("signature", signature);
+    const uploadResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${process.env.CLOUDINARY_CLOUD_NAME}/${kind === "video" ? "video" : "image"}/upload`,
+      { method: "POST", body: cloudForm }
+    );
+    const uploaded = await uploadResponse.json();
+    if (!uploadResponse.ok || !uploaded.secure_url) {
+      return NextResponse.json({ error: uploaded.error?.message ?? "Échec de l'envoi vers Cloudinary." }, { status: 502 });
+    }
+    return NextResponse.json({
+      url: uploaded.secure_url as string,
+      type: kind,
+      name: file.name,
     });
-    const uploaded = await cloudinary.uploader.upload(`data:${file.type};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`, {
-      folder: "kayro",
-      resource_type: kind === "video" ? "video" : "image",
-      transformation: kind === "image" ? [{ quality: "auto", fetch_format: "auto" }] : undefined,
-    });
-    return NextResponse.json({ url: uploaded.secure_url, type: kind, name: file.name });
   }
 
   const directory = path.join(process.cwd(), "public", "uploads");
