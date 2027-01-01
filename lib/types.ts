@@ -13,7 +13,13 @@ export type ProductDTO = {
   id?: string;
   name: string;
   description: string;
+  shortDescription?: string;
   priceFcfa: number;
+  oldPriceFcfa?: number;
+  isNew?: boolean;
+  isPopular?: boolean;
+  isFeatured?: boolean;
+  category?: { id: string; name: string; slug: string } | null;
   images: ImageDTO[];
   features: string[];
   isActive: boolean;

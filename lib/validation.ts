@@ -67,8 +67,13 @@ export const orderCreateSchema = z.object({
     }),
 
   // Commande
-  variantId: z.string().trim().min(1, "Couleur requise"),
-  quantity: z.number({ message: "Quantité invalide" }).int().min(1, "Quantité minimale : 1"),
+  variantId: z.string().trim().min(1).optional(),
+  quantity: z.number({ message: "Quantité invalide" }).int().min(1).optional(),
+  items: z.array(z.object({
+    productId: z.string().trim().min(1),
+    variantId: z.string().trim().min(1),
+    quantity: z.number().int().min(1).max(50),
+  })).min(1).max(50).optional(),
 
   // Confirmation obligatoire + anti-spam
   confirm: z.literal(true).optional().default(true),
@@ -100,8 +105,14 @@ export const passwordChangeSchema = z.object({
 export const productUpdateSchema = z.object({
   name: z.string().trim().min(2, "Nom requis").max(120),
   description: z.string().trim().min(10, "Description trop courte").max(4000),
+  shortDescription: z.string().trim().max(500).optional().default(""),
   priceFcfa: z.number().int().min(100, "Prix minimum : 100 FCFA").max(10_000_000),
+  oldPriceFcfa: z.number().int().min(100).max(10_000_000).optional().nullable(),
   isActive: z.boolean(),
+  isNew: z.boolean().optional().default(false),
+  isPopular: z.boolean().optional().default(false),
+  isFeatured: z.boolean().optional().default(false),
+  categoryId: z.string().trim().min(1).optional().nullable(),
   features: z.array(z.string().trim().min(2).max(200)).max(12),
   images: z
     .array(
@@ -127,6 +138,15 @@ export const productUpdateSchema = z.object({
 export const settingsUpdateSchema = z.object({
   shopName: z.string().trim().min(2, "Nom de boutique requis").max(60),
   tagline: z.string().trim().min(2, "Accroche requise").max(160),
+  description: z.string().trim().min(20).max(1000).optional().default(""),
+  logoUrl: z.string().trim().max(500).optional().default("/img/kayro-logo.png"),
+  bannerUrl: z.string().trim().max(500).optional().default(""),
+  bannerTitle: z.string().trim().max(160).optional().default(""),
+  bannerLink: z.string().trim().max(500).optional().default("/#produits"),
+  primaryColor: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional().default("#17150f"),
+  facebookUrl: z.string().trim().max(300).optional().default(""),
+  instagramUrl: z.string().trim().max(300).optional().default(""),
+  tiktokUrl: z.string().trim().max(300).optional().default(""),
   whatsapp: z
     .string()
     .trim()

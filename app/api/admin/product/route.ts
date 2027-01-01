@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const products = await prisma.product.findMany({
-    include: { variants: { orderBy: { sortOrder: "asc" } } },
+    include: { variants: { orderBy: { sortOrder: "asc" } }, category: true },
     orderBy: { createdAt: "asc" },
   });
   return NextResponse.json({ products });
@@ -58,8 +58,14 @@ export async function POST(request: Request) {
       slug,
       name: data.name,
       description: data.description,
+      shortDescription: data.shortDescription,
       priceFcfa: data.priceFcfa,
+      oldPriceFcfa: data.oldPriceFcfa,
       isActive: data.isActive,
+      isNew: data.isNew,
+      isPopular: data.isPopular,
+      isFeatured: data.isFeatured,
+      categoryId: data.categoryId,
       images: data.images,
       features: data.features,
       variants: {
@@ -111,8 +117,14 @@ export async function PUT(request: Request) {
       data: {
         name: data.name,
         description: data.description,
+        shortDescription: data.shortDescription,
         priceFcfa: data.priceFcfa,
+        oldPriceFcfa: data.oldPriceFcfa,
         isActive: data.isActive,
+        isNew: data.isNew,
+        isPopular: data.isPopular,
+        isFeatured: data.isFeatured,
+        categoryId: data.categoryId,
         images: data.images,
         features: data.features,
       },

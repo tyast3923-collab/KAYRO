@@ -11,6 +11,10 @@ type CityFeeRow = { city: string; fee: number };
 type SettingsData = {
   shopName: string;
   tagline: string;
+  description: string;
+  bannerUrl: string;
+  bannerTitle: string;
+  logoUrl: string;
   whatsapp: string;
   contactPhone: string;
   defaultDeliveryFee: number;
@@ -36,6 +40,10 @@ function Banner({ type, text }: { type: "ok" | "error"; text: string }) {
 export default function SettingsForm() {
   const [shopName, setShopName] = useState("");
   const [tagline, setTagline] = useState("");
+  const [description, setDescription] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [bannerTitle, setBannerTitle] = useState("");
+  const [logoUrl, setLogoUrl] = useState("/img/kayro-logo.png");
   const [whatsapp, setWhatsapp] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [defaultFee, setDefaultFee] = useState(2000);
@@ -59,6 +67,10 @@ export default function SettingsForm() {
       .then(({ settings }) => {
         setShopName(settings.shopName);
         setTagline(settings.tagline);
+        setDescription(settings.description);
+        setBannerUrl(settings.bannerUrl);
+        setBannerTitle(settings.bannerTitle);
+        setLogoUrl(settings.logoUrl);
         setWhatsapp(settings.whatsapp);
         setContactPhone(settings.contactPhone);
         setDefaultFee(settings.defaultDeliveryFee);
@@ -80,6 +92,10 @@ export default function SettingsForm() {
         body: JSON.stringify({
           shopName: shopName.trim(),
           tagline: tagline.trim(),
+          description: description.trim(),
+          bannerUrl: bannerUrl.trim(),
+          bannerTitle: bannerTitle.trim(),
+          logoUrl: logoUrl.trim(),
           whatsapp: whatsapp.trim(),
           contactPhone: contactPhone.trim(),
           defaultDeliveryFee: Math.max(0, Math.round(defaultFee)),
@@ -154,6 +170,22 @@ export default function SettingsForm() {
           <div>
             <label className="label" htmlFor="tagline">Accroche (sous le nom du produit)</label>
             <input id="tagline" className="field" value={tagline} onChange={(e) => setTagline(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="description">Description de la boutique</label>
+            <textarea id="description" rows={5} className="field" value={description} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="logoUrl">URL du logo</label>
+            <input id="logoUrl" className="field" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="bannerTitle">Titre de la bannière</label>
+            <input id="bannerTitle" className="field" value={bannerTitle} onChange={(e) => setBannerTitle(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="bannerUrl">Image ou vidéo de bannière (URL)</label>
+            <input id="bannerUrl" className="field" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} />
           </div>
           <div>
             <label className="label" htmlFor="whatsapp">Numéro WhatsApp du marchand</label>

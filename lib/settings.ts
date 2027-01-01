@@ -16,6 +16,15 @@ export type Testimonial = {
 export type ShopSettings = {
   shopName: string;
   tagline: string;
+  description: string;
+  logoUrl: string;
+  bannerUrl: string;
+  bannerTitle: string;
+  bannerLink: string;
+  primaryColor: string;
+  facebookUrl: string;
+  instagramUrl: string;
+  tiktokUrl: string;
   /** Numéro WhatsApp du marchand au format international SANS « + » ni espaces (ex. 22670123456). Vide = bouton masqué. */
   whatsapp: string;
   /** Numéro de téléphone affiché pour joindre la boutique (format libre). Vide = non affiché. */
@@ -37,7 +46,16 @@ const SETTING_KEY = "shop";
 
 export const DEFAULT_SETTINGS: ShopSettings = {
   shopName: "KAYRO",
-  tagline: "La bouteille qui garde vos boissons à la bonne température",
+  tagline: "Qualité, praticité et style pour votre quotidien",
+  description: "Bienvenue chez KAYRO, votre boutique en ligne dédiée à la découverte de produits soigneusement sélectionnés pour améliorer votre quotidien. Découvrez une sélection variée de produits alliant qualité, praticité, style et accessibilité. Explorez nos nouveautés, profitez de nos offres et commandez facilement vos articles préférés. Avec KAYRO, le shopping devient simple, rapide et agréable.",
+  logoUrl: "/img/kayro-logo.png",
+  bannerUrl: "",
+  bannerTitle: "Découvrez les essentiels de votre quotidien",
+  bannerLink: "/#produits",
+  primaryColor: "#17150f",
+  facebookUrl: "",
+  instagramUrl: "",
+  tiktokUrl: "",
   whatsapp: "",
   contactPhone: "",
   defaultDeliveryFee: 0,

@@ -47,6 +47,21 @@ export default function CommanderForm({
   const startedAt = useRef<number>(0);
   const [minimumDelivery, setMinimumDelivery] = useState("");
   const [maximumDelivery, setMaximumDelivery] = useState("");
+  const [cartItems, setCartItems] = useState<{ productId: string; variantId: string; quantity: number }[]>([]);
+  const [cartTotal, setCartTotal] = useState<number | null>(null);
+
+  useEffect(() => {
+    const stored = JSON.parse(localStorage.getItem("kayro-cart") ?? "[]") as { productId: string; variantId: string; quantity: number }[];
+    setCartItems(stored);
+    if (stored.length > 1) {
+      fetch("/api/storefront/products")
+        .then((response) => response.json())
+        .then((body) => {
+          const products = body.products as { id: string; priceFcfa: number }[];
+          setCartTotal(stored.reduce((sum, item) => sum + (products.find((product) => product.id === item.productId)?.priceFcfa ?? 0) * item.quantity, 0));
+        });
+    }
+  }, []);
 
   // Horodatage de l'affichage du formulaire (anti-robots : soumission < 2,5 s rejetée)
   useEffect(() => {
@@ -68,7 +83,7 @@ export default function CommanderForm({
   const maxQty = Math.min(settings?.maxQuantity ?? 5, variant?.stock ?? 1);
   const qty = Math.max(1, Math.min(quantity, Math.max(1, maxQty)));
   const fee = settings?.defaultDeliveryFee ?? null;
-  const total = product ? product.priceFcfa * qty + (fee ?? 0) : null;
+  const total = cartTotal !== null ? cartTotal + (fee ?? 0) : product ? product.priceFcfa * qty + (fee ?? 0) : null;
   const available = activeVariants.some((v) => v.stock > 0);
 
   const setField = (name: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -128,6 +143,7 @@ export default function CommanderForm({
           requestedDeliveryAt: new Date(form.requestedDeliveryAt).toISOString(),
           variantId: variant.id,
           quantity: qty,
+          items: cartItems.length > 1 ? cartItems : undefined,
           confirm: true,
           company: form.company,
           formStartedAt: startedAt.current,
@@ -139,6 +155,7 @@ export default function CommanderForm({
       };
 
       if (res.ok && body.orderNumber) {
+        localStorage.removeItem("kayro-cart");
         router.push(`/commande/${body.orderNumber}`);
         return;
       }

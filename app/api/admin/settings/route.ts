@@ -35,9 +35,18 @@ export async function PUT(request: Request) {
     if (key) cityFees[key] = fee;
   }
 
-  const settings = await saveSettings({
+  await saveSettings({
     shopName: data.shopName,
     tagline: data.tagline,
+    description: data.description,
+    logoUrl: data.logoUrl,
+    bannerUrl: data.bannerUrl,
+    bannerTitle: data.bannerTitle,
+    bannerLink: data.bannerLink,
+    primaryColor: data.primaryColor,
+    facebookUrl: data.facebookUrl,
+    instagramUrl: data.instagramUrl,
+    tiktokUrl: data.tiktokUrl,
     whatsapp: data.whatsapp,
     contactPhone: data.contactPhone,
     defaultDeliveryFee: data.defaultDeliveryFee,
@@ -46,5 +55,5 @@ export async function PUT(request: Request) {
     testimonials: data.testimonials,
   });
 
-  return NextResponse.json({ settings });
+  return NextResponse.json({ settings: await getSettings() });
 }

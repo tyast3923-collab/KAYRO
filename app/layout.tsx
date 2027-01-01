@@ -23,24 +23,24 @@ export const metadata: Metadata = {
     "facebook-domain-verification": "a0ulguhw38zw87vptmimophbccxkdz",
   },
   title: {
-    default: "KAYRO — Gourde isotherme",
+    default: "KAYRO — Boutique en ligne",
     template: "%s · KAYRO",
   },
   description:
-    "Commandez votre gourde isotherme KAYRO en ligne et payez uniquement à la livraison. Livraison à Ouagadougou.",
+    "Découvrez une sélection de produits de qualité chez KAYRO. Commandez facilement et payez à la livraison.",
   openGraph: {
     type: "website",
     siteName: "KAYRO",
     locale: "fr_FR",
-    title: "KAYRO — Commandez, payez à la livraison",
+    title: "KAYRO — Votre boutique en ligne",
     description:
-      "Gourde isotherme élégante et pratique. Commandez en quelques minutes et payez à la livraison.",
-    images: [{ url: socialImageUrl, alt: "Gourde isotherme KAYRO" }],
+      "Découvrez une sélection variée de produits pour améliorer votre quotidien.",
+    images: [{ url: socialImageUrl,     alt: "Boutique KAYRO" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "KAYRO — Paiement à la livraison",
-    description: "Commandez, payez à la livraison. Livraison à Ouagadougou.",
+    title: "KAYRO — Boutique en ligne",
+    description: "Commandez facilement et payez à la livraison.",
     images: [socialImageUrl],
   },
   robots: { index: true, follow: true },

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
@@ -6,6 +7,7 @@ import { formatFcfa } from "@/lib/format";
 import { storefrontImages } from "@/lib/productImages";
 import Header from "@/components/storefront/Header";
 import Footer from "@/components/storefront/Footer";
+import ProductPurchase from "@/components/storefront/ProductPurchase";
 import { IconCash, IconTruck } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +35,17 @@ export default async function ProductPage({ params }: Props) {
 
   const media = storefrontImages(product.images);
   const variants = product.variants.filter((variant) => variant.stock > 0);
+  const similar = await prisma.product.findMany({
+    where: { isActive: true, id: { not: product.id }, ...(product.categoryId ? { categoryId: product.categoryId } : {}) },
+    include: { variants: true },
+    take: 4,
+  });
 
   return (
     <>
-      <Header shopName={settings.shopName} />
+      <Header shopName={settings.shopName} logoUrl={settings.logoUrl} />
       <main className="mx-auto max-w-6xl px-5 py-10 md:px-8 lg:py-16">
-        <a href="/" className="text-sm font-semibold text-inksoft hover:text-gold">← Retour à la boutique</a>
+        <Link href="/" className="text-sm font-semibold text-inksoft hover:text-gold">← Retour à la boutique</Link>
         <div className="mt-6 grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <div className="space-y-3">
             {media.map((item, index) =>
@@ -54,7 +61,12 @@ export default async function ProductPage({ params }: Props) {
           <div className="lg:sticky lg:top-24 lg:self-start">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Disponible maintenant</p>
             <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight">{product.name}</h1>
-            <p className="mt-4 text-3xl font-bold">{formatFcfa(product.priceFcfa)}</p>
+            <div className="mt-4 flex items-center gap-3">
+              <p className="text-3xl font-bold">{formatFcfa(product.priceFcfa)}</p>
+              {product.oldPriceFcfa && product.oldPriceFcfa > product.priceFcfa && (
+                <p className="text-lg text-muted line-through">{formatFcfa(product.oldPriceFcfa)}</p>
+              )}
+            </div>
             <p className="mt-6 whitespace-pre-line leading-relaxed text-inksoft">{product.description}</p>
 
             {Array.isArray(product.features) && product.features.length > 0 && (
@@ -71,9 +83,7 @@ export default async function ProductPage({ params }: Props) {
             {variants.length > 0 ? (
               <div className="mt-8 space-y-3">
                 <p className="text-sm font-semibold">Options disponibles : {variants.map((variant) => variant.name).join(", ")}</p>
-                <a href={`/commander?produit=${product.id}`} className="btn btn-primary w-full px-8 py-4 text-base">
-                  COMMANDER CE PRODUIT
-                </a>
+                <ProductPurchase productId={product.id} variants={variants} />
               </div>
             ) : (
               <p className="mt-8 rounded-xl bg-brick/10 px-4 py-3 font-semibold text-brick">Produit momentanément épuisé.</p>
@@ -85,6 +95,23 @@ export default async function ProductPage({ params }: Props) {
             </div>
           </div>
         </div>
+
+        {similar.length > 0 && (
+          <section className="mt-20">
+            <h2 className="font-display text-3xl font-semibold">Vous pourriez aussi aimer</h2>
+            <div className="mt-7 grid grid-cols-2 gap-4 md:grid-cols-4">
+              {similar.map((item) => {
+                const itemImage = storefrontImages(item.images)[0];
+                return (
+                  <a key={item.id} href={`/produit/${item.slug}`} className="overflow-hidden rounded-2xl border border-ink/10 bg-white">
+                    {itemImage && itemImage.type !== "video" && <img src={itemImage.url} alt={item.name} className="aspect-square w-full object-cover" />}
+                    <div className="p-4"><h3 className="font-semibold">{item.name}</h3><p className="mt-2 font-bold">{formatFcfa(item.priceFcfa)}</p></div>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
       <Footer
         shopName={settings.shopName}
