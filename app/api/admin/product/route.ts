@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const products = await prisma.product.findMany({
-    include: { variants: { orderBy: { sortOrder: "asc" } }, category: true },
+    include: { variants: { orderBy: { sortOrder: "asc" } } },
     orderBy: { createdAt: "asc" },
   });
   return NextResponse.json({ products });
@@ -58,14 +58,8 @@ export async function POST(request: Request) {
       slug,
       name: data.name,
       description: data.description,
-      shortDescription: data.shortDescription,
       priceFcfa: data.priceFcfa,
-      oldPriceFcfa: data.oldPriceFcfa,
       isActive: data.isActive,
-      isNew: data.isNew,
-      isPopular: data.isPopular,
-      isFeatured: data.isFeatured,
-      categoryId: data.categoryId,
       images: data.images,
       features: data.features,
       variants: {
@@ -117,14 +111,8 @@ export async function PUT(request: Request) {
       data: {
         name: data.name,
         description: data.description,
-        shortDescription: data.shortDescription,
         priceFcfa: data.priceFcfa,
-        oldPriceFcfa: data.oldPriceFcfa,
         isActive: data.isActive,
-        isNew: data.isNew,
-        isPopular: data.isPopular,
-        isFeatured: data.isFeatured,
-        categoryId: data.categoryId,
         images: data.images,
         features: data.features,
       },
@@ -162,40 +150,4 @@ export async function PUT(request: Request) {
   });
 
   return NextResponse.json({ product: updated });
-}
-
-export async function DELETE(request: Request) {
-  const admin = await getAdminFromRequest(request);
-  if (!admin) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
-
-  try {
-    const productId = new URL(request.url).searchParams.get("id");
-    if (!productId) return NextResponse.json({ error: "Produit requis." }, { status: 400 });
-
-    const product = await prisma.product.findUnique({ where: { id: productId } });
-    if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
-
-    const orderCount = await prisma.orderItem.count({ where: { productId } });
-    if (orderCount > 0) {
-      const archived = await prisma.product.update({
-        where: { id: productId },
-        data: { isActive: false },
-        include: { variants: { orderBy: { sortOrder: "asc" } } },
-      });
-      return NextResponse.json({
-        product: archived,
-        archived: true,
-        message: "Produit retiré de la boutique car il est lié à des commandes.",
-      });
-    }
-
-    await prisma.$transaction([
-      prisma.productVariant.deleteMany({ where: { productId } }),
-      prisma.product.delete({ where: { id: productId } }),
-    ]);
-    return NextResponse.json({ deleted: true });
-  } catch (error) {
-    console.error("[admin/product:DELETE]", error);
-    return NextResponse.json({ error: "Impossible de supprimer ce produit pour le moment." }, { status: 500 });
-  }
 }

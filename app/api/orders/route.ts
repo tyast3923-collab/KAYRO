@@ -75,36 +75,30 @@ export async function POST(request: Request) {
 
   try {
     const settings = await getSettings();
-    const requestedItems = data.items ?? [{
-      productId: data.productId ?? "",
-      variantId: data.variantId ?? "",
-      quantity: data.quantity ?? 1,
-    }];
-    if (requestedItems.some((item) => !item.productId || !item.variantId)) {
-      return NextResponse.json({ error: "Sélection de produit invalide.", status: 422 });
-    }
-
-    const products = await prisma.product.findMany({
-      where: { id: { in: requestedItems.map((item) => item.productId) }, isActive: true },
+    const product = await prisma.product.findFirst({
+      where: data.productId ? { id: data.productId, isActive: true } : { isActive: true },
       include: { variants: true },
     });
-    if (products.length !== new Set(requestedItems.map((item) => item.productId)).size) {
-      return NextResponse.json({ error: "Un produit n'est plus disponible." }, { status: 409 });
+    if (!product) {
+      return NextResponse.json({ error: "Le produit n'est plus disponible." }, { status: 409 });
     }
 
-    const validatedItems = requestedItems.map((item) => {
-      const product = products.find((candidate) => candidate.id === item.productId)!;
-      const variant = product.variants.find((candidate) => candidate.id === item.variantId && candidate.isActive);
-      if (!variant) throw new Error(`VARIANT_INDISPONIBLE:${item.variantId}`);
-      if (variant.stock < item.quantity) throw new Error(`STOCK_INSUFFISANT:${variant.name}`);
-      return { product, variant, quantity: item.quantity };
-    });
+    const variant = product.variants.find((v) => v.id === data.variantId && v.isActive);
+    if (!variant) {
+      return NextResponse.json({ error: "Couleur choisie indisponible.", field: "variantId" }, { status: 422 });
+    }
 
     const maxQty = Math.max(1, settings.maxQuantity);
-    if (validatedItems.some((item) => item.quantity > maxQty)) {
+    if (data.quantity < 1 || data.quantity > maxQty) {
       return NextResponse.json(
         { error: `Quantité invalide (1 à ${maxQty}).`, field: "quantity" },
         { status: 422 }
+      );
+    }
+    if (variant.stock < data.quantity) {
+      return NextResponse.json(
+        { error: `Stock insuffisant pour « ${variant.name} » (${variant.stock} restant(s)).` },
+        { status: 409 }
       );
     }
 
@@ -130,19 +124,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const unitPriceFcfa = validatedItems[0].product.priceFcfa;
+    const unitPriceFcfa = product.priceFcfa;
     const deliveryFeeFcfa = deliveryFeeFor(settings, data.city);
-    const totalFcfa = validatedItems.reduce((sum, item) => sum + item.product.priceFcfa * item.quantity, 0) + deliveryFeeFcfa;
-    const quantity = validatedItems.reduce((sum, item) => sum + item.quantity, 0);
+    const totalFcfa = unitPriceFcfa * data.quantity + deliveryFeeFcfa;
 
     // 6) Transaction : décrément du stock + création de la commande
     const order = await prisma.$transaction(async (tx) => {
-      for (const item of validatedItems) {
-        const reserved = await tx.productVariant.updateMany({
-          where: { id: item.variant.id, stock: { gte: item.quantity } },
-          data: { stock: { decrement: item.quantity } },
-        });
-        if (reserved.count === 0) throw new Error(`STOCK_INSUFFISANT:${item.variant.name}`);
+      const reserved = await tx.productVariant.updateMany({
+        where: { id: variant.id, stock: { gte: data.quantity } },
+        data: { stock: { decrement: data.quantity } },
+      });
+      if (reserved.count === 0) {
+        throw new Error("STOCK_INSUFFISANT");
       }
 
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -165,15 +158,15 @@ export async function POST(request: Request) {
               unitPriceFcfa,
               deliveryFeeFcfa,
               totalFcfa,
-              quantity,
+              quantity: data.quantity,
               items: {
-                create: validatedItems.map((item) => ({
-                  productId: item.product.id,
-                  variantId: item.variant.id,
-                  variantName: item.variant.name,
-                  quantity: item.quantity,
-                  unitPriceFcfa: item.product.priceFcfa,
-                })),
+                create: {
+                  productId: product.id,
+                  variantId: variant.id,
+                  variantName: variant.name,
+                  quantity: data.quantity,
+                  unitPriceFcfa,
+                },
               },
             },
           });
@@ -197,11 +190,8 @@ export async function POST(request: Request) {
     );
   } catch (e) {
     const message = e instanceof Error ? e.message : "";
-    if (message.startsWith("STOCK_INSUFFISANT")) {
+    if (message === "STOCK_INSUFFISANT") {
       return NextResponse.json({ error: "Stock insuffisant — la commande n'a pas été enregistrée." }, { status: 409 });
-    }
-    if (message.startsWith("VARIANT_INDISPONIBLE")) {
-      return NextResponse.json({ error: "Une variante sélectionnée est indisponible.", status: 409 });
     }
     console.error("[orders:POST]", e);
     return NextResponse.json({ error: GENERIC_ERROR }, { status: 500 });

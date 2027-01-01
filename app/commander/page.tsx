@@ -17,15 +17,14 @@ export const dynamic = "force-dynamic";
 export default async function CommanderPage({
   searchParams,
 }: PageProps<"/commander">) {
-  const { variante, q, produit } = await searchParams;
+  const { variante, q } = await searchParams;
   const initialVariantId = typeof variante === "string" ? variante : null;
-  const initialProductId = typeof produit === "string" ? produit : null;
   const initialQty = Math.max(1, Math.min(9, Number.parseInt(String(Array.isArray(q) ? q[0] : q), 10) || 1));
 
   // Configuration chargée côté serveur → formulaire utilisable immédiatement
   const [product, settings] = await Promise.all([
     prisma.product.findFirst({
-      where: initialProductId ? { id: initialProductId, isActive: true } : { isActive: true },
+      where: { isActive: true },
       include: { variants: { where: { isActive: true }, orderBy: { sortOrder: "asc" } } },
     }),
     getSettings(),
@@ -34,7 +33,6 @@ export default async function CommanderPage({
   const initialConfig: PublicConfigDTO = {
     product: product
       ? {
-          id: product.id,
           name: product.name,
           description: product.description,
           priceFcfa: product.priceFcfa,

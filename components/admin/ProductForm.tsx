@@ -6,19 +6,13 @@ import { formatFcfa } from "@/lib/format";
 import { IconCheck, IconEdit, IconEye, IconPlus, IconTrash, IconX } from "@/components/icons";
 
 type VariantRow = { id?: string; name: string; stock: number; isActive: boolean };
-type ImageRow = { url: string; alt?: string; type?: "image" | "video" };
+type ImageRow = { url: string; alt?: string };
 
 type ProductData = {
   id: string;
   name: string;
   description: string;
-  shortDescription?: string;
   priceFcfa: number;
-  oldPriceFcfa?: number | null;
-  isNew?: boolean;
-  isPopular?: boolean;
-  isFeatured?: boolean;
-  categoryId?: string | null;
   isActive: boolean;
   images: ImageRow[];
   features: string[];
@@ -31,23 +25,13 @@ export default function ProductForm() {
   const [name, setName] = useState("");
   const [price, setPrice] = useState(10000);
   const [description, setDescription] = useState("");
-  const [shortDescription, setShortDescription] = useState("");
-  const [oldPrice, setOldPrice] = useState<number | "">("");
-  const [isNew, setIsNew] = useState(false);
-  const [isPopular, setIsPopular] = useState(false);
-  const [isFeatured, setIsFeatured] = useState(false);
-  const [categoryId, setCategoryId] = useState("");
-  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
-  const [newCategory, setNewCategory] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [features, setFeatures] = useState<string[]>([]);
   const [images, setImages] = useState<ImageRow[]>([]);
   const [variants, setVariants] = useState<VariantRow[]>([]);
-  const [uploading, setUploading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -60,12 +44,6 @@ export default function ProductForm() {
           setName(product.name);
           setPrice(product.priceFcfa);
           setDescription(product.description);
-          setShortDescription(product.shortDescription ?? "");
-          setOldPrice(product.oldPriceFcfa ?? "");
-          setIsNew(product.isNew ?? false);
-          setIsPopular(product.isPopular ?? false);
-          setIsFeatured(product.isFeatured ?? false);
-          setCategoryId(product.categoryId ?? "");
           setIsActive(product.isActive);
           setFeatures(Array.isArray(product.features) ? product.features : []);
           setImages(Array.isArray(product.images) ? product.images : []);
@@ -74,9 +52,6 @@ export default function ProductForm() {
       })
       .catch((e) => setMessage({ type: "error", text: e.message }))
       .finally(() => setLoading(false));
-    apiJson<{ categories: { id: string; name: string }[] }>("/api/admin/categories")
-      .then(({ categories }) => setCategories(categories))
-      .catch(() => undefined);
   }, []);
 
   const loadProduct = (product: ProductData) => {
@@ -84,12 +59,6 @@ export default function ProductForm() {
     setName(product.name);
     setPrice(product.priceFcfa);
     setDescription(product.description);
-    setShortDescription(product.shortDescription ?? "");
-    setOldPrice(product.oldPriceFcfa ?? "");
-    setIsNew(product.isNew ?? false);
-    setIsPopular(product.isPopular ?? false);
-    setIsFeatured(product.isFeatured ?? false);
-    setCategoryId(product.categoryId ?? "");
     setIsActive(product.isActive);
     setFeatures(Array.isArray(product.features) ? product.features : []);
     setImages(Array.isArray(product.images) ? product.images : []);
@@ -101,12 +70,6 @@ export default function ProductForm() {
     setName("");
     setPrice(10000);
     setDescription("");
-    setShortDescription("");
-    setOldPrice("");
-    setIsNew(false);
-    setIsPopular(false);
-    setIsFeatured(false);
-    setCategoryId("");
     setIsActive(true);
     setFeatures([]);
     setImages([]);
@@ -124,16 +87,10 @@ export default function ProductForm() {
         body: JSON.stringify({
           name: name.trim(),
           description: description.trim(),
-          shortDescription: shortDescription.trim(),
           priceFcfa: Math.round(price),
-          oldPriceFcfa: oldPrice === "" ? null : Math.round(Number(oldPrice)),
           isActive,
-          isNew,
-          isPopular,
-          isFeatured,
-          categoryId: categoryId || null,
           features: features.map((f) => f.trim()).filter(Boolean),
-          images: images.map((i) => ({ url: i.url.trim(), alt: (i.alt ?? "").trim() || undefined, type: i.type ?? "image" })).filter((i) => i.url),
+          images: images.map((i) => ({ url: i.url.trim(), alt: (i.alt ?? "").trim() || undefined })).filter((i) => i.url),
           variants: variants.map((v) => ({
             ...(v.id ? { id: v.id } : {}),
             name: v.name.trim(),
@@ -152,75 +109,6 @@ export default function ProductForm() {
       setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la sauvegarde." });
     } finally {
       setSaving(false);
-    }
-  };
-
-  const uploadMedia = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setUploading(true);
-    setMessage(null);
-    try {
-      const uploaded: ImageRow[] = [];
-      for (const file of Array.from(files)) {
-        const form = new FormData();
-        form.append("file", file);
-        const response = await fetch("/api/admin/upload", { method: "POST", body: form });
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.error ?? "Échec de l'envoi.");
-        uploaded.push({ url: body.url, alt: file.name, type: body.type });
-      }
-      setImages((list) => [...list, ...uploaded].slice(0, 10));
-      setMessage({ type: "ok", text: `${uploaded.length} fichier(s) ajouté(s).` });
-    } catch (e) {
-      setMessage({ type: "error", text: e instanceof Error ? e.message : "Échec de l'envoi." });
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const createCategory = async () => {
-    const name = newCategory.trim();
-    if (name.length < 2) return;
-    try {
-      const result = await apiJson<{ category: { id: string; name: string } }>("/api/admin/categories", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
-      setCategories((list) => [...list, result.category]);
-      setCategoryId(result.category.id);
-      setNewCategory("");
-    } catch (e) {
-      setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur catégorie." });
-    }
-  };
-
-  const removeProduct = async () => {
-    if (!selectedId) return;
-    const current = products.find((product) => product.id === selectedId);
-    if (!window.confirm(`Supprimer « ${current?.name ?? "ce produit"} » de la boutique ?`)) return;
-
-    setDeleting(true);
-    setMessage(null);
-    try {
-      const result = await apiJson<{ deleted?: boolean; archived?: boolean; message?: string }>(
-        `/api/admin/product?id=${selectedId}`,
-        { method: "DELETE" }
-      );
-      setProducts((list) => list.filter((product) => product.id !== selectedId));
-      const next = products.find((product) => product.id !== selectedId);
-      if (next) loadProduct(next);
-      else startNewProduct();
-      setMessage({
-        type: "ok",
-        text: result.archived
-          ? result.message ?? "Produit retiré de la boutique."
-          : "Produit supprimé.",
-      });
-    } catch (e) {
-      setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la suppression." });
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -244,20 +132,6 @@ export default function ProductForm() {
           <IconEye className="h-3.5 w-3.5" /> Voir la boutique
         </a>
       </div>
-
-      {selectedId && (
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            onClick={() => void removeProduct()}
-            disabled={deleting}
-            className="btn btn-outline border-brick/30 px-4 py-2 text-xs text-brick"
-          >
-            <IconTrash className="h-3.5 w-3.5" />
-            {deleting ? "Suppression…" : "Supprimer ce produit"}
-          </button>
-        </div>
-      )}
 
       <div className="mt-6 flex flex-wrap gap-2 rounded-2xl border border-ink/10 bg-white p-3 shadow-sm">
         {products.map((product) => (
@@ -307,44 +181,11 @@ export default function ProductForm() {
             />
             <p className="mt-1.5 text-xs text-muted">Affiché en boutique : {formatFcfa(price)}</p>
           </div>
-          <div>
-            <label className="label" htmlFor="oldPrice">Ancien prix (optionnel)</label>
-            <input id="oldPrice" type="number" min={100} className="field" value={oldPrice} onChange={(e) => setOldPrice(e.target.value === "" ? "" : Number(e.target.value))} />
-          </div>
-          <div>
-            <label className="label" htmlFor="category">Catégorie</label>
-            <select id="category" className="field" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Sans catégorie</option>
-              {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-            </select>
-            <div className="mt-2 flex gap-2">
-              <input className="field" value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="Nouvelle catégorie" />
-              <button type="button" onClick={() => void createCategory()} className="btn btn-outline shrink-0 px-3 text-xs">Ajouter</button>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label className="label" htmlFor="short-desc">Description courte</label>
-          <textarea id="short-desc" rows={2} className="field" value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} />
         </div>
 
         <div>
           <label className="label" htmlFor="desc">Description commerciale</label>
           <textarea id="desc" rows={6} className="field" value={description} onChange={(e) => setDescription(e.target.value)} />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          {[
-            ["Nouveau", isNew, setIsNew],
-            ["Populaire", isPopular, setIsPopular],
-            ["En vedette", isFeatured, setIsFeatured],
-          ].map(([label, value, setter]) => (
-            <label key={String(label)} className="flex items-center gap-2 rounded-xl bg-ink/5 px-4 py-3 text-sm font-semibold">
-              <input type="checkbox" checked={Boolean(value)} onChange={(e) => (setter as (v: boolean) => void)(e.target.checked)} />
-              {String(label)}
-            </label>
-          ))}
         </div>
 
         <div>
@@ -395,32 +236,23 @@ export default function ProductForm() {
         </div>
       </section>
 
-      {/* Médias */}
+      {/* Photos */}
       <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
-        <h2 className="font-display text-xl font-semibold">Photos et vidéos du produit</h2>
+        <h2 className="font-display text-xl font-semibold">Photos du produit</h2>
         <p className="mt-1 text-sm text-muted">
-          Importez directement vos fichiers ou utilisez une URL. JPEG, PNG, WebP, GIF et MP4/WebM jusqu’à 50 Mo.
+          Collez l’adresse (URL) de chaque photo. Astuce : hébergez vos photos gratuitement (ex. Cloudinary, Imgur) et
+          copiez le lien direct. La première photo sert d’image principale.
         </p>
-        <label className="btn btn-outline mt-4 cursor-pointer px-5 py-3">
-          {uploading ? "Envoi en cours…" : "Importer des photos ou vidéos"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-            multiple
-            className="hidden"
-            disabled={uploading}
-            onChange={(e) => void uploadMedia(e.target.files)}
-          />
-        </label>
         <div className="mt-4 space-y-3">
           {images.map((img, i) => (
             <div key={i} className="flex gap-2 rounded-xl border border-ink/10 bg-[#F6F3EC] p-2.5">
-              {img.type === "video" ? (
-                <video src={img.url} className="h-16 w-16 shrink-0 rounded-lg object-cover" muted />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={img.url} alt="" className="h-16 w-16 shrink-0 rounded-lg border border-ink/10 bg-white object-cover" />
-              )}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={img.url}
+                alt=""
+                className="h-16 w-16 shrink-0 rounded-lg border border-ink/10 bg-white object-cover"
+                onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.25")}
+              />
               <div className="grid flex-1 gap-2 sm:grid-cols-2">
                 <input
                   className="field"
@@ -442,21 +274,6 @@ export default function ProductForm() {
               >
                 <IconTrash className="h-4 w-4" />
               </button>
-              {i > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setImages((list) => {
-                    const next = [...list];
-                    [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                    return next;
-                  })}
-                  className="btn btn-outline h-auto w-10 shrink-0 p-0"
-                  aria-label="Déplacer le média vers la gauche"
-                >
-                  ↑
-                </button>
-              )}
-              {i === 0 && <span className="flex h-10 items-center px-2 text-xs font-bold text-gold">Principal</span>}
             </div>
           ))}
           <button

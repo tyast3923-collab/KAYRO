@@ -171,22 +171,6 @@ export default function SettingsForm() {
             <label className="label" htmlFor="tagline">Accroche (sous le nom du produit)</label>
             <input id="tagline" className="field" value={tagline} onChange={(e) => setTagline(e.target.value)} />
           </div>
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="description">Description de la boutique</label>
-            <textarea id="description" rows={5} className="field" value={description} onChange={(e) => setDescription(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="logoUrl">URL du logo</label>
-            <input id="logoUrl" className="field" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} />
-          </div>
-          <div>
-            <label className="label" htmlFor="bannerTitle">Titre de la bannière</label>
-            <input id="bannerTitle" className="field" value={bannerTitle} onChange={(e) => setBannerTitle(e.target.value)} />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="bannerUrl">Image ou vidéo de bannière (URL)</label>
-            <input id="bannerUrl" className="field" value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)} />
-          </div>
           <div>
             <label className="label" htmlFor="whatsapp">Numéro WhatsApp du marchand</label>
             <input id="whatsapp" className="field" placeholder="Ex. : 22670123456" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} />

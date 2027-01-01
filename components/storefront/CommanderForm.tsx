@@ -83,7 +83,7 @@ export default function CommanderForm({
   const maxQty = Math.min(settings?.maxQuantity ?? 5, variant?.stock ?? 1);
   const qty = Math.max(1, Math.min(quantity, Math.max(1, maxQty)));
   const fee = settings?.defaultDeliveryFee ?? null;
-  const total = cartTotal !== null ? cartTotal + (fee ?? 0) : product ? product.priceFcfa * qty + (fee ?? 0) : null;
+  const total = product ? product.priceFcfa * qty + (fee ?? 0) : null;
   const available = activeVariants.some((v) => v.stock > 0);
 
   const setField = (name: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
