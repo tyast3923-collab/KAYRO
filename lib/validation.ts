@@ -108,6 +108,7 @@ export const productUpdateSchema = z.object({
       z.object({
         url: z.string().trim().min(1).max(500),
         alt: z.string().trim().max(200).optional(),
+        type: z.enum(["image", "video"]).optional().default("image"),
       })
     )
     .max(10),

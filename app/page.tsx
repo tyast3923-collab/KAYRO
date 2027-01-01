@@ -174,7 +174,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {products.length > 1 && (
+        {products.length > 0 && (
           <section className="border-y border-ink/8 bg-cream/50 py-16">
             <div className="mx-auto max-w-6xl px-5 md:px-8">
               <Reveal className="mb-10 text-center">
@@ -182,20 +182,26 @@ export default async function HomePage() {
                 <h2 className="mt-2 font-display text-3xl font-semibold">Découvrez tous nos produits</h2>
               </Reveal>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.slice(1).map((item) => {
+                {products.map((item) => {
                   const image = storefrontImages(item.images)[0];
                   return (
-                    <article key={item.id} className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-sm">
+                    <article key={item.id} className="group overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
                       {image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={image.url} alt={image.alt ?? item.name} className="aspect-square w-full object-cover" />
+                        image.type === "video" ? (
+                          <video src={image.url} muted playsInline preload="metadata" className="aspect-square w-full object-cover" />
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={image.url} alt={image.alt ?? item.name} className="aspect-square w-full object-cover" />
+                        )
                       )}
                       <div className="p-5">
-                        <h3 className="font-display text-xl font-semibold">{item.name}</h3>
+                        <a href={`/produit/${item.slug}`} className="font-display text-xl font-semibold group-hover:text-gold">
+                          {item.name}
+                        </a>
                         <p className="mt-2 line-clamp-2 text-sm text-inksoft">{item.description}</p>
                         <div className="mt-4 flex items-center justify-between gap-3">
                           <strong>{formatFcfa(item.priceFcfa)}</strong>
-                          <a href={`/commander?produit=${item.id}`} className="btn btn-primary px-4 py-2 text-sm">Commander</a>
+                          <a href={`/produit/${item.slug}`} className="btn btn-primary px-4 py-2 text-sm">Voir le produit</a>
                         </div>
                       </div>
                     </article>

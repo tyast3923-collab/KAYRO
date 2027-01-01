@@ -6,7 +6,7 @@ import { formatFcfa } from "@/lib/format";
 import { IconCheck, IconEdit, IconEye, IconPlus, IconTrash, IconX } from "@/components/icons";
 
 type VariantRow = { id?: string; name: string; stock: number; isActive: boolean };
-type ImageRow = { url: string; alt?: string };
+type ImageRow = { url: string; alt?: string; type?: "image" | "video" };
 
 type ProductData = {
   id: string;
@@ -29,9 +29,11 @@ export default function ProductForm() {
   const [features, setFeatures] = useState<string[]>([]);
   const [images, setImages] = useState<ImageRow[]>([]);
   const [variants, setVariants] = useState<VariantRow[]>([]);
+  const [uploading, setUploading] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -90,7 +92,7 @@ export default function ProductForm() {
           priceFcfa: Math.round(price),
           isActive,
           features: features.map((f) => f.trim()).filter(Boolean),
-          images: images.map((i) => ({ url: i.url.trim(), alt: (i.alt ?? "").trim() || undefined })).filter((i) => i.url),
+          images: images.map((i) => ({ url: i.url.trim(), alt: (i.alt ?? "").trim() || undefined, type: i.type ?? "image" })).filter((i) => i.url),
           variants: variants.map((v) => ({
             ...(v.id ? { id: v.id } : {}),
             name: v.name.trim(),
@@ -109,6 +111,58 @@ export default function ProductForm() {
       setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la sauvegarde." });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const uploadMedia = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(true);
+    setMessage(null);
+    try {
+      const uploaded: ImageRow[] = [];
+      for (const file of Array.from(files)) {
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/admin/upload", { method: "POST", body: form });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error ?? "Échec de l'envoi.");
+        uploaded.push({ url: body.url, alt: file.name, type: body.type });
+      }
+      setImages((list) => [...list, ...uploaded].slice(0, 10));
+      setMessage({ type: "ok", text: `${uploaded.length} fichier(s) ajouté(s).` });
+    } catch (e) {
+      setMessage({ type: "error", text: e instanceof Error ? e.message : "Échec de l'envoi." });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removeProduct = async () => {
+    if (!selectedId) return;
+    const current = products.find((product) => product.id === selectedId);
+    if (!window.confirm(`Supprimer « ${current?.name ?? "ce produit"} » de la boutique ?`)) return;
+
+    setDeleting(true);
+    setMessage(null);
+    try {
+      const result = await apiJson<{ deleted?: boolean; archived?: boolean; message?: string }>(
+        `/api/admin/product?id=${selectedId}`,
+        { method: "DELETE" }
+      );
+      setProducts((list) => list.filter((product) => product.id !== selectedId));
+      const next = products.find((product) => product.id !== selectedId);
+      if (next) loadProduct(next);
+      else startNewProduct();
+      setMessage({
+        type: "ok",
+        text: result.archived
+          ? result.message ?? "Produit retiré de la boutique."
+          : "Produit supprimé.",
+      });
+    } catch (e) {
+      setMessage({ type: "error", text: e instanceof Error ? e.message : "Erreur lors de la suppression." });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -132,6 +186,20 @@ export default function ProductForm() {
           <IconEye className="h-3.5 w-3.5" /> Voir la boutique
         </a>
       </div>
+
+      {selectedId && (
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={() => void removeProduct()}
+            disabled={deleting}
+            className="btn btn-outline border-brick/30 px-4 py-2 text-xs text-brick"
+          >
+            <IconTrash className="h-3.5 w-3.5" />
+            {deleting ? "Suppression…" : "Supprimer ce produit"}
+          </button>
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2 rounded-2xl border border-ink/10 bg-white p-3 shadow-sm">
         {products.map((product) => (
@@ -236,23 +304,32 @@ export default function ProductForm() {
         </div>
       </section>
 
-      {/* Photos */}
+      {/* Médias */}
       <section className="mt-6 rounded-2xl border border-ink/10 bg-white p-6 shadow-sm">
-        <h2 className="font-display text-xl font-semibold">Photos du produit</h2>
+        <h2 className="font-display text-xl font-semibold">Photos et vidéos du produit</h2>
         <p className="mt-1 text-sm text-muted">
-          Collez l’adresse (URL) de chaque photo. Astuce : hébergez vos photos gratuitement (ex. Cloudinary, Imgur) et
-          copiez le lien direct. La première photo sert d’image principale.
+          Importez directement vos fichiers ou utilisez une URL. JPEG, PNG, WebP, GIF et MP4/WebM jusqu’à 50 Mo.
         </p>
+        <label className="btn btn-outline mt-4 cursor-pointer px-5 py-3">
+          {uploading ? "Envoi en cours…" : "Importer des photos ou vidéos"}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+            multiple
+            className="hidden"
+            disabled={uploading}
+            onChange={(e) => void uploadMedia(e.target.files)}
+          />
+        </label>
         <div className="mt-4 space-y-3">
           {images.map((img, i) => (
             <div key={i} className="flex gap-2 rounded-xl border border-ink/10 bg-[#F6F3EC] p-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={img.url}
-                alt=""
-                className="h-16 w-16 shrink-0 rounded-lg border border-ink/10 bg-white object-cover"
-                onError={(e) => ((e.target as HTMLImageElement).style.opacity = "0.25")}
-              />
+              {img.type === "video" ? (
+                <video src={img.url} className="h-16 w-16 shrink-0 rounded-lg object-cover" muted />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={img.url} alt="" className="h-16 w-16 shrink-0 rounded-lg border border-ink/10 bg-white object-cover" />
+              )}
               <div className="grid flex-1 gap-2 sm:grid-cols-2">
                 <input
                   className="field"

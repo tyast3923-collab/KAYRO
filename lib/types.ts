@@ -1,6 +1,6 @@
 // Types partagés entre composants serveur et client (DTO sérialisables).
 
-export type ImageDTO = { url: string; alt?: string };
+export type ImageDTO = { url: string; alt?: string; type?: "image" | "video" };
 
 export type VariantDTO = {
   id: string;
