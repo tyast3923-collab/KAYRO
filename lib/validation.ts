@@ -126,6 +126,10 @@ export const productUpdateSchema = z.object({
 export const settingsUpdateSchema = z.object({
   shopName: z.string().trim().min(2, "Nom de boutique requis").max(60),
   tagline: z.string().trim().min(2, "Accroche requise").max(160),
+  description: z.string().trim().max(4000),
+  logoUrl: z.string().trim().max(500),
+  bannerUrl: z.string().trim().max(500),
+  bannerTitle: z.string().trim().max(160),
   whatsapp: z
     .string()
     .trim()

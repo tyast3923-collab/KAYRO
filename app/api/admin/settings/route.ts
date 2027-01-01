@@ -35,16 +35,23 @@ export async function PUT(request: Request) {
     if (key) cityFees[key] = fee;
   }
 
-  const settings = await saveSettings({
+  const current = await getSettings();
+  const settings = {
+    ...current,
     shopName: data.shopName,
     tagline: data.tagline,
+    description: data.description,
+    logoUrl: data.logoUrl,
+    bannerUrl: data.bannerUrl,
+    bannerTitle: data.bannerTitle,
     whatsapp: data.whatsapp,
     contactPhone: data.contactPhone,
     defaultDeliveryFee: data.defaultDeliveryFee,
     cityFees,
     maxQuantity: data.maxQuantity,
     testimonials: data.testimonials,
-  });
+  };
+  await saveSettings(settings);
 
   return NextResponse.json({ settings });
 }
