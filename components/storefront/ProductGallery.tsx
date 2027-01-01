@@ -12,6 +12,7 @@ export default function ProductGallery({
 }) {
   const [selected, setSelected] = useState(0);
   const current = media[selected] ?? media[0];
+  const thumbnails = media.filter((_, index) => index !== selected);
 
   if (!current) {
     return (
@@ -22,8 +23,8 @@ export default function ProductGallery({
   }
 
   return (
-    <div className="lg:sticky lg:top-24 lg:self-start">
-      <div className="overflow-hidden rounded-3xl border border-ink/10 bg-cream">
+    <div className="mx-auto w-full max-w-[31rem] lg:sticky lg:top-24 lg:self-start">
+      <div className="overflow-hidden rounded-2xl border border-ink/10 bg-cream">
         {current.type === "video" ? (
           <video
             key={current.url}
@@ -31,7 +32,7 @@ export default function ProductGallery({
             controls
             playsInline
             preload="metadata"
-            className="aspect-[4/5] w-full bg-ink object-cover"
+            className="aspect-square w-full bg-ink object-contain"
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -39,14 +40,16 @@ export default function ProductGallery({
             key={current.url}
             src={current.url}
             alt={current.alt ?? name}
-            className="aspect-[4/5] w-full object-contain sm:object-cover"
+            className="aspect-square w-full object-contain"
           />
         )}
       </div>
 
-      {media.length > 1 && (
-        <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
-          {media.map((item, index) => (
+      {thumbnails.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
+          {thumbnails.map((item) => {
+            const index = media.indexOf(item);
+            return (
             <button
               key={`${item.url}-${index}`}
               type="button"
@@ -55,7 +58,7 @@ export default function ProductGallery({
                 selected === index ? "border-gold shadow-md" : "border-transparent opacity-70 hover:opacity-100"
               }`}
               aria-label={`Afficher le média ${index + 1}`}
-              aria-pressed={selected === index}
+              aria-pressed={false}
             >
               {item.type === "video" ? (
                 <>
@@ -67,7 +70,8 @@ export default function ProductGallery({
                 <img src={item.url} alt="" className="aspect-square w-full object-cover" />
               )}
             </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
