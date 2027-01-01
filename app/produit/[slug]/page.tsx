@@ -8,6 +8,7 @@ import { storefrontImages } from "@/lib/productImages";
 import Header from "@/components/storefront/Header";
 import Footer from "@/components/storefront/Footer";
 import ProductPurchase from "@/components/storefront/ProductPurchase";
+import ProductGallery from "@/components/storefront/ProductGallery";
 import { IconCash, IconTruck } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -47,16 +48,7 @@ export default async function ProductPage({ params }: Props) {
       <main className="mx-auto max-w-6xl px-5 py-10 md:px-8 lg:py-16">
         <Link href="/" className="text-sm font-semibold text-inksoft hover:text-gold">← Retour à la boutique</Link>
         <div className="mt-6 grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
-          <div className="space-y-3">
-            {media.map((item, index) =>
-              item.type === "video" ? (
-                <video key={`${item.url}-${index}`} src={item.url} controls playsInline preload="metadata" className="w-full rounded-3xl bg-ink" />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={`${item.url}-${index}`} src={item.url} alt={item.alt ?? product.name} className="w-full rounded-3xl object-cover" />
-              )
-            )}
-          </div>
+          <ProductGallery media={media} name={product.name} />
 
           <div className="lg:sticky lg:top-24 lg:self-start">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Disponible maintenant</p>
