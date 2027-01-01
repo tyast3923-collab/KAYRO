@@ -168,26 +168,34 @@ export async function DELETE(request: Request) {
   const admin = await getAdminFromRequest(request);
   if (!admin) return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
 
-  const productId = new URL(request.url).searchParams.get("id");
-  if (!productId) return NextResponse.json({ error: "Produit requis." }, { status: 400 });
+  try {
+    const productId = new URL(request.url).searchParams.get("id");
+    if (!productId) return NextResponse.json({ error: "Produit requis." }, { status: 400 });
 
-  const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
+    const product = await prisma.product.findUnique({ where: { id: productId } });
+    if (!product) return NextResponse.json({ error: "Produit introuvable." }, { status: 404 });
 
-  const orderCount = await prisma.orderItem.count({ where: { productId } });
-  if (orderCount > 0) {
-    const archived = await prisma.product.update({
-      where: { id: productId },
-      data: { isActive: false },
-      include: { variants: { orderBy: { sortOrder: "asc" } } },
-    });
-    return NextResponse.json({
-      product: archived,
-      archived: true,
-      message: "Produit retiré de la boutique car il est lié à des commandes.",
-    });
+    const orderCount = await prisma.orderItem.count({ where: { productId } });
+    if (orderCount > 0) {
+      const archived = await prisma.product.update({
+        where: { id: productId },
+        data: { isActive: false },
+        include: { variants: { orderBy: { sortOrder: "asc" } } },
+      });
+      return NextResponse.json({
+        product: archived,
+        archived: true,
+        message: "Produit retiré de la boutique car il est lié à des commandes.",
+      });
+    }
+
+    await prisma.$transaction([
+      prisma.productVariant.deleteMany({ where: { productId } }),
+      prisma.product.delete({ where: { id: productId } }),
+    ]);
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error("[admin/product:DELETE]", error);
+    return NextResponse.json({ error: "Impossible de supprimer ce produit pour le moment." }, { status: 500 });
   }
-
-  await prisma.product.delete({ where: { id: productId } });
-  return NextResponse.json({ deleted: true });
 }
